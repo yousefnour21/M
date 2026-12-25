@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>رحلة إلى القمر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #040611 0%, #0a1026 50%, #120d29 100%);
+      background-color: #040611;
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* النجوم */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    .star {
+      position: fixed;
+      background-color: #ffffff;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      animation: twinkle 4s infinite ease-in-out;
+    }
+
+    /* السحب النجمية في الخلفية */
+    .nebula-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .nebula-1 {
+      position: absolute;
+      top: 25%;
+      left: 10px;
+      width: 260px;
+      height: 260px;
+      background: rgba(99, 102, 241, 0.14);
+      border-radius: 50%;
+      filter: blur(60px);
+    }
+
+    .nebula-2 {
+      position: absolute;
+      bottom: 30%;
+      right: 10px;
+      width: 320px;
+      height: 320px;
+      background: rgba(244, 63, 94, 0.12);
+      border-radius: 50%;
+      filter: blur(65px);
+    }
+
+    /* المذنب */
+    .comet {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      background: radial-gradient(circle, #fff 0%, #fcd34d 60%, rgba(252, 211, 77, 0) 100%);
+      border-radius: 50%;
+      box-shadow: 0 0 18px #fcd34d, 0 0 30px rgba(252, 211, 77, 0.6);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 25;
+      transition: left 0.8s ease-out, top 0.8s ease-out, opacity 0.3s ease;
+    }
+
+    main {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* العنوان الرئيسي */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      margin-bottom: 16px;
+      background: linear-gradient(90deg, #fde68a, #facc15, #d97706);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: #d1d5db;
+      font-size: 1.15rem;
+      margin-bottom: 32px;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .scroll-indicator {
+      width: 48px;
+      height: 48px;
+      border: 2px solid rgba(250, 204, 21, 0.5);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      color: #fde047;
+      animation: bounce 1.8s infinite;
+    }
+
+    /* مسار الكواكب */
+    .solar-system {
+      position: relative;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 80px 24px;
+    }
+
+    .path-svg {
+      width: 100%;
+      height: 1600px;
+      position: absolute;
+      top: 40px;
+      left: 0;
+      pointer-events: none;
+    }
+
+    #path-line {
+      transition: stroke-dashoffset 1s ease;
+    }
+
+    .planets-list {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 220px;
+      z-index: 2;
+    }
+
+    .planet-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .planet {
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.35s ease;
+      position: relative;
+    }
+
+    .planet.active {
+      transform: scale(1.22);
+      box-shadow: 0 0 30px rgba(252, 211, 77, 0.85), 0 0 12px rgba(255, 255, 255, 0.5);
+    }
+
+    .planet.revealed {
+      box-shadow: 0 0 22px rgba(252, 211, 77, 0.65);
+    }
+
+    /* ألوان وأحجام كل كوكب */
+    .mercury {
+      width: 72px;
+      height: 72px;
+      background: radial-gradient(circle at 30% 30%, #cbd5e1, #64748b 65%, #334155);
+      box-shadow: 0 0 15px rgba(203, 213, 225, 0.3);
+    }
+
+    .venus {
+      width: 88px;
+      height: 88px;
+      background: radial-gradient(circle at 30% 30%, #fda4af, #fb7185 45%, #d97706 85%);
+      box-shadow: 0 0 22px rgba(251, 113, 133, 0.45);
+    }
+
+    .earth {
+      width: 76px;
+      height: 76px;
+      background: radial-gradient(circle at 30% 30%, #34d399, #2563eb 55%, #1e3a8a);
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.45);
+    }
+
+    .mars {
+      width: 68px;
+      height: 68px;
+      background: radial-gradient(circle at 30% 30%, #fbbf24, #ef4444 55%, #7f1d1d);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);
+    }
+
+    .jupiter {
+      width: 108px;
+      height: 108px;
+      background: linear-gradient(180deg, #78350f 0%, #b45309 22%, #fde68a 38%, #92400e 58%, #d97706 78%, #451a03 100%);
+      box-shadow: 0 0 25px rgba(217, 119, 6, 0.45);
+    }
+
+    .planet-label {
+      margin-top: 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .label-mercury { color: #cbd5e1; }
+    .label-venus { color: #fda4af; }
+    .label-earth { color: #93c5fd; }
+    .label-mars { color: #fca5a5; }
+    .label-jupiter { color: #fcd34d; }
+
+    /* المشهد الختامي للقمر */
+    .moon-section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px 80px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease;
+    }
+
+    .moon-section.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 25px rgba(252, 211, 77, 0.45), 0 0 60px rgba(252, 211, 77, 0.2); }
+      50% { box-shadow: 0 0 45px rgba(252, 211, 77, 0.9), 0 0 90px rgba(252, 211, 77, 0.4); }
+    }
+
+    .moon-trigger {
+      cursor: pointer;
+      margin-bottom: 24px;
+      transition: transform 0.3s ease;
+    }
+
+    .moon-trigger:hover {
+      transform: scale(1.06);
+    }
+
+    .moon-ball {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fef9c3, #fde68a 40%, #d97706 90%);
+      animation: pulse-glow 3s infinite;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .moon-hint {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: #fde68a;
+      opacity: 0.85;
+    }
+
+    .characters-box {
+      width: 280px;
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 16px 0;
+    }
+
+    .char-silhouette {
+      width: 100%;
+      height: 100%;
+      filter: brightness(0);
+      transition: filter 1.5s ease;
+    }
+
+    .char-revealed {
+      filter: brightness(1) drop-shadow(0 0 18px rgba(252, 211, 77, 0.85));
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .dates-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      margin-bottom: 24px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .date-him { color: #bfdbfe; }
+    .date-her { color: #fecdd3; }
+    .floating-heart {
+      font-size: 1.25rem;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .love-card {
+      max-width: 420px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.05));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 32px 24px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .love-card p {
+      font-size: 1.4rem;
+      font-weight: 700;
+      line-height: 1.7;
+      color: #fef9c3;
+    }
+
+    .love-card span {
+      color: #fda4af;
+      display: block;
+      margin-top: 8px;
+    }
+
+    .restart-btn {
+      margin-top: 28px;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #e5e7eb;
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .restart-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* نافذة كوكب الزهرة */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      max-width: 420px;
+      width: 100%;
+      background: linear-gradient(180deg, #0f172a, #4c0519);
+      border: 2px solid rgba(251, 113, 133, 0.45);
+      border-radius: 24px;
+      padding: 32px 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+
+    .modal-box p {
+      color: #ffffff;
+      font-size: 1.15rem;
+      line-height: 1.85;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .modal-btn {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(90deg, #f43f5e, #f59e0b);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(244, 63, 94, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="nebula-container">
+    <div class="nebula-1"></div>
+    <div class="nebula-2"></div>
+  </div>
+
+  <div id="comet" class="comet"></div>
+
+  <main>
+    <!-- العنوان الرئيسي -->
+    <section class="hero">
+      <h1>رحلة إلى القمر ✨</h1>
+      <p>دوسي على الكواكب بالترتيب</p>
+      <div class="scroll-indicator">↓</div>
+    </section>
+
+    <!-- حاوية النظام الشمسي والمسار -->
+    <section class="solar-system">
+      <svg class="path-svg" viewBox="0 0 400 1600" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 200 60 Q 340 240 200 420 T 200 780 T 200 1140 T 200 1500" fill="none" stroke="rgba(255, 255, 255, 0.16)" stroke-width="4" stroke-dasharray="8 8"/>
+        <path id="path-line" d="M 200 60 Q 340 240 200 420 T 200 780 T 200 1140 T 200 1500" fill="none" stroke="url(#gradient)" stroke-width="4"/>
+        <defs>
+          <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fcd34d" />
+            <stop offset="100%" stop-color="#fb7185" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div class="planets-list">
+        <!-- عطارد -->
+        <div class="planet-node" data-index="0">
+          <div class="planet mercury active"></div>
+          <span class="planet-label label-mercury">عطارد</span>
+        </div>
+
+        <!-- الزهرة (مريم) -->
+        <div class="planet-node" data-index="1">
+          <div class="planet venus"></div>
+          <span class="planet-label label-venus">الزهرة</span>
+        </div>
+
+        <!-- الأرض -->
+        <div class="planet-node" data-index="2">
+          <div class="planet earth"></div>
+          <span class="planet-label label-earth">الأرض</span>
+        </div>
+
+        <!-- المريخ -->
+        <div class="planet-node" data-index="3">
+          <div class="planet mars"></div>
+          <span class="planet-label label-mars">المريخ</span>
+        </div>
+
+        <!-- المشتري -->
+        <div class="planet-node" data-index="4">
+          <div class="planet jupiter"></div>
+          <span class="planet-label label-jupiter">المشتري</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- المشهد الختامي للقمر -->
+    <section id="moon-section" class="moon-section">
+      <div id="moon-trigger" class="moon-trigger">
+        <div class="moon-ball"></div>
+        <div class="moon-hint">دوسي على القمر ✨</div>
+      </div>
+
+      <div class="characters-box">
+        <svg id="characters" class="char-silhouette" viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 50 150 A 90 90 0 1 1 250 150 A 100 100 0 1 0 50 150 Z" fill="#fcd34d"/>
+          <ellipse cx="110" cy="95" rx="15" ry="18" fill="#fff"/>
+          <path d="M 95 105 Q 110 135 125 105" fill="#fff" stroke="#fcd34d" stroke-width="2"/>
+          <circle cx="103" cy="93" r="1.5" fill="#1e293b"/>
+          <circle cx="117" cy="93" r="1.5" fill="#1e293b"/>
+          <path d="M 85 115 Q 110 145 145 110" fill="#fff"/>
+          <ellipse cx="170" cy="95" rx="15" ry="18" fill="#fff"/>
+          <path d="M 155 105 Q 170 135 185 105" fill="#fff" stroke="#fcd34d" stroke-width="2"/>
+          <circle cx="163" cy="93" r="1.5" fill="#1e293b"/>
+          <circle cx="177" cy="93" r="1.5" fill="#1e293b"/>
+          <path d="M 145 115 Q 170 145 205 110" fill="#fff"/>
+        </svg>
+      </div>
+
+      <div class="dates-badge">
+        <span class="date-him">07 / 10 / 2004</span>
+        <span class="floating-heart">🤍</span>
+        <span class="date-her">16 / 10 / 2005</span>
+      </div>
+
+      <div class="love-card">
+        <p>
+          وصلتي للقمر...
+          <span>بس القمر هو انتي 🤍</span>
+        </p>
+      </div>
+
+      <button class="restart-btn" onclick="restartJourney()">إعادة الرحلة 🔄</button>
+    </section>
+  </main>
+
+  <!-- نافذة كوكب الزهرة (مريم) -->
+  <div id="venus-modal" class="modal-overlay">
+    <div class="modal-box">
+      <p>
+        انتي اجمل و احلي مريم في دونيا و ديمن هتفضل كل حاجه في حياتي وانتي بجد كل حاجه بحبك بجد يا مريم و ان شاء الله ربنا يتمم علي خير يارب ربنا يخليكي و يحميكي يا اجمل و احلي مريم و تفضلي متفوقه علي طول يارب 🤍
+      </p>
+      <button id="venus-continue" class="modal-btn">كمّلي الرحلة ✨</button>
+    </div>
+  </div>
+
+  <script>
+    let currentStep = 0;
+    const nodes = Array.from(document.querySelectorAll('.planet-node'));
+    const pathLine = document.getElementById('path-line');
+    const comet = document.getElementById('comet');
+    const venusModal = document.getElementById('venus-modal');
+    const venusBtn = document.getElementById('venus-continue');
+    const moonSection = document.getElementById('moon-section');
+    const moonTrigger = document.getElementById('moon-trigger');
+    const charSvg = document.getElementById('characters');
+
+    const totalLength = pathLine.getTotalLength();
+    pathLine.style.strokeDasharray = totalLength;
+    pathLine.style.strokeDashoffset = totalLength;
+
+    function updatePath() {
+      const progress = Math.min(currentStep / (nodes.length - 1), 1);
+      pathLine.style.strokeDashoffset = totalLength - (totalLength * progress);
+    }
+
+    function moveComet(targetIndex, callback) {
+      const targetNode = nodes[targetIndex];
+      const rect = targetNode.getBoundingClientRect();
+      comet.style.left = (rect.left + rect.width / 2 - 7) + 'px';
+      comet.style.top = (rect.top + rect.height / 2 - 7) + 'px';
+      comet.style.opacity = '1';
+
+      setTimeout(() => {
+        comet.style.opacity = '0';
+        if (callback) callback();
+      }, 750);
+    }
+
+    nodes.forEach((node, index) => {
+      node.addEventListener('click', () => {
+        if (index !== currentStep) return;
+
+        node.querySelector('.planet').classList.add('revealed');
+
+        if (index === 1) {
+          moveComet(1, () => {
+            venusModal.classList.add('open');
+          });
+        } else {
+          advanceToNext(index);
+        }
+      });
+    });
+
+    venusBtn.addEventListener('click', () => {
+      venusModal.classList.remove('open');
+      advanceToNext(1);
+    });
+
+    function advanceToNext(index) {
+      currentStep = index + 1;
+      updatePath();
+
+      if (currentStep < nodes.length) {
+        moveComet(currentStep, () => {
+          nodes[currentStep].querySelector('.planet').classList.add('active');
+          nodes[currentStep].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      } else {
+        moveComet(nodes.length - 1, () => {
+          moonSection.classList.add('visible');
+          moonSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+    }
+
+    moonTrigger.addEventListener('click', () => {
+      charSvg.classList.add('char-revealed');
+    });
+
+    function restartJourney() {
+      currentStep = 0;
+      updatePath();
+      venusModal.classList.remove('open');
+      moonSection.classList.remove('visible');
+      charSvg.classList.remove('char-revealed');
+      nodes.forEach(n => n.querySelector('.planet').classList.remove('active', 'revealed'));
+      nodes[0].querySelector('.planet').classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // توليد النجوم
+    const starCount = 85;
+    for (let i = 0; i < starCount; i++) {
+      const star = document.createElement('div');
+      const size = Math.random() * 2.8 + 1;
+      star.className = 'star';
+      star.style.width = size + 'px';
+      star.style.height = size + 'px';
+      star.style.top = Math.random() * 100 + 'vh';
+      star.style.left = Math.random() * 100 + 'vw';
+      star.style.animationDelay = Math.random() * 4 + 's';
+      document.body.appendChild(star);
+    }
+  </script>
+</body>
+</html>
